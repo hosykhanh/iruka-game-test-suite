@@ -1,5 +1,6 @@
 import type { Page, TestInfo, Frame } from "@playwright/test";
 import { hubDumpArtifacts } from "./hub";
+import { runSummary } from "./runSummary";
 
 export async function attachArtifactsOnFailure(opts: {
   page: Page;
@@ -13,6 +14,8 @@ export async function attachArtifactsOnFailure(opts: {
   // hub logs + meta
   try {
     const hub = await hubDumpArtifacts(page);
+    runSummary.writeArtifact("hubLogs", "hubLogs.json", hub);
+
     await testInfo.attach("hubLogs.json", {
       body: Buffer.from(JSON.stringify(hub, null, 2)),
       contentType: "application/json",
@@ -24,6 +27,8 @@ export async function attachArtifactsOnFailure(opts: {
     if (frame) {
       const spyRecords = await frame.evaluate(() => (window as any).__irukaSpy?.getRecords?.() ?? null);
       if (spyRecords) {
+        runSummary.writeArtifact("spyRecords", "spyRecords.json", spyRecords);
+
         await testInfo.attach("spyRecords.json", {
           body: Buffer.from(JSON.stringify(spyRecords, null, 2)),
           contentType: "application/json",
